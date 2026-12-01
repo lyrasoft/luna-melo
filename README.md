@@ -4,6 +4,7 @@
 * [Installation](#installation)
     * [Seeders](#seeders)
     * [Global Settings](#global-settings)
+    * [ECPay Payment](#ecpay-payment)
     * [Session](#session)
     * [Favorites Type](#favorites-type)
     * [Language Files](#language-files)
@@ -95,6 +96,18 @@ return [
     ]
 ];
 ```
+
+### ECPay Payment
+
+Set all three environment variables to use ECPay payment. For sandbox testing, copy these public test credentials into your `.env`:
+
+```dotenv
+MELO_ECPAY_MERCHANT_ID=2000132
+MELO_ECPAY_HASH_KEY=5294y06JbISpM5x9
+MELO_ECPAY_HASH_IV=v77hoKGq4kWxNNIS
+```
+
+These credentials are public and must never be used in production. For production, configure your own credentials issued by ECPay.
 
 ### File Upload
 
