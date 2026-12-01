@@ -257,9 +257,38 @@ class EcpayPayment implements MeloPaymentInterface
 
         $id = (string) $app->input('id');
 
-        $order = $orm->mustFindOne(MeloOrder::class, $id);
+        /** @var VerifiedArrayResponse $checkoutResponse */
+        $checkoutResponse = $this->getEcpayFactory()->create(VerifiedArrayResponse::class);
 
-        $order->paymentData->info = $app->input()->dump();
+        try {
+            $res = $checkoutResponse->get($_POST);
+        } catch (\Exception $e) {
+            Logger::error('melo/ecpay-payment-error', 'ID: ' . $id);
+            Logger::error('melo/ecpay-payment-error', $e->getMessage());
+
+            return '0|' . $e->getMessage();
+        }
+
+        $order = $orm->findOne(MeloOrder::class, $id);
+
+        if (!$order) {
+            Logger::error('melo/ecpay-payment-error', 'ID: ' . $id);
+            Logger::error('melo/ecpay-payment-error', 'Order not found');
+
+            return '0|No order';
+        }
+
+        if (
+            (string) ($res['MerchantID'] ?? '') !== $this->getMerchantID()
+            || (string) ($res['MerchantTradeNo'] ?? '') !== $order->paymentNo
+        ) {
+            Logger::error('melo/ecpay-payment-error', 'ID: ' . $id);
+            Logger::error('melo/ecpay-payment-error', 'Payment info mismatch');
+
+            return '0|Payment data mismatch';
+        }
+
+        $order->paymentData->info = $res;
 
         $orm->updateOne($order);
 
