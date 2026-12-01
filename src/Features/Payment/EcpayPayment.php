@@ -188,6 +188,17 @@ class EcpayPayment implements MeloPaymentInterface
             return '0|No order';
         }
 
+        if (
+            (string) ($res['MerchantID'] ?? '') !== $this->getMerchantID()
+            || (string) ($res['MerchantTradeNo'] ?? '') !== $order->paymentNo
+            || (int) ($res['TradeAmt'] ?? 0) !== (int) $order->total
+        ) {
+            Logger::error('melo/ecpay-payment-error', 'ID: ' . $id);
+            Logger::error('melo/ecpay-payment-error', 'Payment data mismatch');
+
+            return '0|Payment data mismatch';
+        }
+
         $order->params['payment_notify_error'] = null;
 
         try {
@@ -308,10 +319,18 @@ class EcpayPayment implements MeloPaymentInterface
      */
     protected function getEnvCredentials(): array
     {
-        return [
-            env("MELO_ECPAY_MERCHANT_ID") ?: '2000132',
-            env("MELO_ECPAY_HASH_KEY") ?:  '5294y06JbISpM5x9',
-            env("MELO_ECPAY_HASH_IV") ?: 'v77hoKGq4kWxNNIS',
+        $credentials = [
+            (string) env("MELO_ECPAY_MERCHANT_ID"),
+            (string) env("MELO_ECPAY_HASH_KEY"),
+            (string) env("MELO_ECPAY_HASH_IV"),
         ];
+
+        if (in_array('', $credentials, true)) {
+            throw new \RuntimeException(
+                'ECPay credentials are not configured: MELO_ECPAY_MERCHANT_ID, MELO_ECPAY_HASH_KEY, MELO_ECPAY_HASH_IV'
+            );
+        }
+
+        return $credentials;
     }
 }
